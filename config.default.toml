@@ -1,0 +1,51 @@
+# paseo-router configuration. Restart after editing: paseo-router restart
+enabled = true                      # false: observe and log only
+paseo_address = "127.0.0.1:6767"    # loopback only
+log_level = "info"                  # info | debug
+
+[routing]
+strategy = "sticky-priority"        # sticky-priority | priority | remaining-quota | round-robin
+provider_priority = ["anthropic", "openai"]
+
+[billing]
+allow_overage = false               # false: never switch to an account that could bill extra usage or credits
+allow_unknown_quota = false         # false: never switch to an account whose subscription usage cannot be read
+
+[recovery]
+automatic_failover = true
+resume_after_reset = true
+retry_transient = true              # up to 3 delayed retries, same provider, after rate limits and outages
+max_failovers_per_hour = 10
+max_recoveries_per_conversation_per_hour = 4
+max_concurrent = 4
+max_failure_age_hours = 24
+exhausted_at_percent = 98.0
+exclude_paths = []                  # never touch conversations under these directories
+
+[profiles]
+manage = true                       # keep Paseo's architect / worker / mechanical profiles on an available provider
+
+# models: "auto" picks the newest model in the tier's family.
+[providers.anthropic]
+enabled = true
+id = "claude"
+usage_source = "claude"
+models = { architect = "auto", worker = "auto", mechanical = "auto" }
+families = { architect = ["opus", "fable"], worker = ["sonnet"], mechanical = ["haiku"] }
+reasoning = {}
+# Permission modes never gain access. "plan" and Codex-only modes without an entry wait for a reset.
+mode_from = { "auto" = "acceptEdits", "auto-review" = "auto", "full-access" = "bypassPermissions" }
+
+[providers.openai]
+enabled = true
+id = "codex"
+usage_source = "codex"
+models = { architect = "auto", worker = "gpt-6.1-sol", mechanical = "auto" }
+families = { architect = ["astra"], worker = ["sol", "terra"], mechanical = ["luna"] }
+reasoning = { architect = "medium" }
+mode_from = { "acceptEdits" = "auto", "auto" = "auto-review", "bypassPermissions" = "full-access" }
+
+[providers.gemini]
+enabled = false
+id = "antigravity"
+usage_source = "antigravity"
